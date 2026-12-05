@@ -175,6 +175,76 @@ public class InvalidClassValidator extends OdmValidator {
 
 以上两种错误信息的具体处理方式可以参考[Obase的对象数据模型完整性检查与错误速查](../Obase基础知识/Obase的对象数据模型完整性检查与错误速查_java.md).
 
+## 审阅模型与配置项
+
+从6.6.0起,ValidationResult除了getIsValid和getMessage之外,还提供模型与配置项快照的公开访问器,可用于审阅模型与配置项:
+
+- getModel:验证通过时建造完成的对象数据模型(ObjectDataModel);验证未通过时为null.
+- getConfiguration:验证时建模器的配置项快照(ModelConfigurationSnapshot),无论验证是否通过都会提供,因为快照是在建造模型之前生成的.
+
+ModelConfigurationSnapshot包含以下只读集合:
+
+| 方法 | 内容 |
+|---|---|
+| getTypeConfigurations | 配置项字典,键为类型,值为结构化类型配置项 |
+| getImplicitAssociationConfigurators | 隐式关联建造器集合,每个建造器对应一段association()配置 |
+| getIgnoredTypes | 被ignore忽略的类型 |
+| getRegistrations | 配置项登记记录,每条记录包含getClrType(隐式关联块为null)、getEntry(Entity/Complex/Association/Association())与getSequence(从1起的登记顺序) |
+
+这些信息主要用于发现那些不会触发完整性检查的问题:同一类型被重复配置(后写覆盖先写)、同一组关联端写了多段隐式关联(多出不会被使用的关联型)、类型既被ignore又被配置(配置不生效)等.getRegistrations是判断重复配置的依据,因为getTypeConfigurations中每个类型只会保留一个配置项,被覆盖的记录只留在登记序列里.
+
+以下示例列出重复登记的配置项、重复的隐式关联块、以及被ignore又被配置的类型:
+
+```java
+OdmValidator.ValidationResult result = new DemoOdmValidator().validate();
+ModelConfigurationSnapshot snapshot = result.getConfiguration();
+
+Map<Class<?>, List<TypeConfigurationRegistration>> registrations = snapshot.getRegistrations().stream()
+        .filter(p -> p.getClrType() != null)
+        .collect(Collectors.groupingBy(TypeConfigurationRegistration::getClrType));
+
+//同一类型登记了多次
+registrations.forEach((type, list) ->
+{
+    if (list.size() > 1)
+        System.out.println("类型" + type.getSimpleName() + "登记了" + list.size() + "次,只有最后一次生效");
+});
+
+//同一组关联端写了多段隐式关联
+Map<String, List<AssociationConfiguratorBuilder>> blocks = snapshot.getImplicitAssociationConfigurators().stream()
+        .collect(Collectors.groupingBy(AssociationConfiguratorBuilder::getEndsTag));
+blocks.forEach((endsTag, list) ->
+{
+    if (list.size() > 1)
+        System.out.println("端标签" + endsTag + "写了" + list.size() + "次,导航实际使用的是最后一段");
+});
+
+//被ignore又被配置
+snapshot.getIgnoredTypes().forEach(type ->
+{
+    if (snapshot.getTypeConfigurations().containsKey(type))
+        System.out.println("类型" + type.getSimpleName() + "既被忽略又建了配置项,该配置不生效");
+});
+```
+
+验证通过时还可以在getModel中查找没有被任何实体的关联引用指向的关联型,这类关联型通常来自重复配置的隐式关联块,开启结构映射时会照常参与建表与建索引:
+
+```java
+ObjectDataModel model = result.getModel();
+Set<StructuralType> used = model.getTypes().stream()
+        .filter(p -> p instanceof EntityType)
+        .flatMap(p -> p.getElements().stream())
+        .filter(p -> p instanceof AssociationReference)
+        .map(p -> ((AssociationReference) p).getAssociationType())
+        .collect(Collectors.toSet());
+
+model.getTypes().stream()
+        .filter(p -> p instanceof AssociationType && !used.contains(p))
+        .forEach(p -> System.out.println("关联型" + p.getClrType().getSimpleName() + "没有被任何实体引用"));
+```
+
+ModelBuilder本身也提供同样的信息:createConfigurationSnapshot方法生成快照,getTypeConfigurations、getImplicitAssociationConfigurators、getIgnoredTypes、getConfigurationRegistrations四个只读访问器分别对应快照中的集合.
+
 ## 注意事项
 
 - 验证器建造模型时不会执行结构映射,所以不会在数据源中建表,需要在数据源中建表时请参考[Obase如何配置结构映射](./Obase如何配置结构映射_java.md).
