@@ -232,6 +232,77 @@ foreach (var associationType in result.Model.Types.OfType<AssociationType>().Whe
 
 ModelBuilder本身也提供同样的信息:CreateConfigurationSnapshot方法生成快照,TypeConfigurations、ImplicitAssociationConfigurators、IgnoredTypes、ConfigurationRegistrations四个只读访问器分别对应快照中的集合.
 
+### 以JSON摘要输出验证结果
+
+从6.6.0起,ValidationResult重写了ToString方法,可以直接输出一段带缩进的JSON摘要,便于在单元测试日志或问题报告中附上验证结论.摘要只保留需要优先处理的内容,字段固定,任何情况下都不会抛出异常:
+
+| 字段 | 内容 |
+|---|---|
+| isValid | 验证是否通过,与IsValid相同 |
+| message | 验证结果信息,与Message相同,但只保留首行;首行超过200个字符时截断,Message有多行时在末尾附加"…（共N行）" |
+| model | 模型的规模统计,包含types(类型总数)、entityTypes、complexTypes、associationTypes、elements(所有类型元素的个数)与associationReferences(所有实体型关联引用的个数);验证未通过时整个model为null |
+| configuration | 配置项快照的统计,包含typeConfigurations、registrations、implicitAssociationBlocks、duplicateImplicitAssociations(端标签重复的隐式关联块数)、ignoredTypes与ignoredAndConfigured(既被忽略又被配置的类型数) |
+| issues | 需要优先处理的问题列表,无问题时为[] |
+
+issues按处理优先级排序,依次是:完整性检查未通过(只报第一条错误)、同一类型重复登记、同一类型的配置入口混用、同一组关联端配置了多段隐式关联、类型既被Ignore又被配置、未被任何实体型的关联引用使用的关联型.摘要只给出数量与标签,要定位到具体的类型或关联端,仍需按上一节的示例遍历Configuration与Model.
+
+以一个只包含班级和学生两个实体型的模型为例,验证通过时得到的摘要类似于以下内容:
+
+```json
+{
+  "isValid": true,
+  "message": "本模型共包含2个实体型. …（共20行）",
+  "model": {
+    "types": 2,
+    "entityTypes": 2,
+    "complexTypes": 0,
+    "associationTypes": 0,
+    "elements": 4,
+    "associationReferences": 0
+  },
+  "configuration": {
+    "typeConfigurations": 2,
+    "registrations": 2,
+    "implicitAssociationBlocks": 0,
+    "duplicateImplicitAssociations": 0,
+    "ignoredTypes": 0,
+    "ignoredAndConfigured": 0
+  },
+  "issues": []
+}
+```
+
+如果配置中既有重复登记,又有被Ignore又被配置的类型,验证本身仍然通过(这两类问题不会触发完整性检查),但摘要会把它们列在issues中:
+
+```json
+{
+  "isValid": true,
+  "message": "本模型共包含1个实体型. …（共11行）",
+  "model": {
+    "types": 1,
+    "entityTypes": 1,
+    "complexTypes": 0,
+    "associationTypes": 0,
+    "elements": 2,
+    "associationReferences": 0
+  },
+  "configuration": {
+    "typeConfigurations": 2,
+    "registrations": 3,
+    "implicitAssociationBlocks": 0,
+    "duplicateImplicitAssociations": 0,
+    "ignoredTypes": 1,
+    "ignoredAndConfigured": 1
+  },
+  "issues": [
+    "重复登记: Class 被登记 2 次",
+    "配置被忽略覆盖: Student 既被Ignore又被配置"
+  ]
+}
+```
+
+其中重复登记只体现在registrations的计数与issues中,TypeConfigurations与model里都只保留最后一次生效的结果.
+
 ## 注意事项
 
 - 验证器建造模型时不会执行结构映射,所以不会在数据源中建表,需要在数据源中建表时请参考[Obase如何配置结构映射](./Obase如何配置结构映射_dotNet.md).
