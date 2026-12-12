@@ -184,7 +184,7 @@ var category = context.CreateSet<Article>().Where(p => p.Code == "A0002").Select
 //查询分类ID为1的分类下所有文章
 var articles = context.CreateSet<Category>().Where(p => p.Id == 1).SelectMany(p => p.Articles).ToList();
 ```
-更多的查询操作可以参考[Obase如何进行查询](Obase如何进行查询_dotNet.md).
+更多关于上下文管理和查询的内容,可以参考[Obase如何使用上下文管理对象](Obase如何使用上下文管理对象_dotNet.md).
 
 ### 解除关联
 

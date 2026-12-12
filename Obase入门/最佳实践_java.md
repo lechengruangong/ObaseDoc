@@ -293,7 +293,7 @@ Category category = context.createSet(Article.class).filter(p -> p.getCode() == 
 //查询分类ID为1的分类下所有文章
 List<Article> articles = context.createSet(Category.class).filter(p -> p.getId() == 1).flatMap(p -> p.getArticles(), Article.class).toList();
 ```
-更多的查询操作可以参考[Obase如何进行查询](Obase如何进行查询_java.md).
+更多关于上下文管理和查询的内容,可以参考[Obase如何使用上下文管理对象](Obase如何使用上下文管理对象_java.md).
 
 ### 解除关联
 
