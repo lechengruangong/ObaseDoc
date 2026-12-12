@@ -155,6 +155,24 @@ context.saveChanges();
 - 逻辑删除:逻辑删除只介入查询管道,批量插入照常写入;
 - 结构映射:需要目标表已存在;开启NeedStructMapping时由框架自动建表.
 
+## 性能比较
+
+以本文的导入场景为例(3000道试题、每题4个选项,共15000行),对比"逐个attach后保存"与"批量插入":
+
+| 数据源 | 普通插入耗时 | 普通插入INSERT条数 | 批量插入耗时 | 批量插入INSERT条数 | 提速 |
+|---|---|---|---|---|---|
+| MySql | 10577 ms | 15000 | 353 ms | 15 | 30.0x |
+| PostgreSql | 9605 ms | 15000 | 306 ms | 15 | 31.4x |
+| Sqlite | 9521 ms | 15000 | 229 ms | 50 | 41.6x |
+| SqlServer | 387590 ms | 15000 | 6712 ms | 24 | 57.7x |
+
+说明:
+
+- 测试环境:MySQL、PostgreSQL、SQLite为本机数据库,SQL Server为远程测试服务器,网络往返延迟会明显放大普通插入的耗时;
+- 普通插入为试题与选项分别逐个attach后两次saveChanges;批量插入为试题使用Auto回填主键、选项使用默认None;
+- INSERT条数按分块规则计算(MySql/PostgreSql每语句1000行、SqlServer按参数上限每语句666行、Sqlite每语句300行),不含取回标识的标量查询;
+- 数值为单次测量,会随硬件、网络与数据库状态波动,仅供量级参考.
+
 ## 注意事项
 
 - 一个批次内的对象类型必须完全相同;ObjectSet的insertRange只接受单一类型,ObjectContext的insertRange会按类型自动分组;
