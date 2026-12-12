@@ -44,4 +44,4 @@ Expression<Func<Client, bool>> predicate = agePart.And(namePart);
 - And和Or只适用于Expression<Func<T, bool>>,已经编译为委托的Func<T, bool>不能使用这两个扩展方法;
 - 合并时会把右侧表达式的参数重绑定到左侧表达式的参数上,因此两侧直接使用各自的参数名不会冲突;
 - 传入的表达式为null时返回另一个表达式,两侧都为null时抛出ArgumentNullException;
-- 组合后的表达式仍然是表达式树,可以继续被查询方法翻译为Sql;但表达式越复杂,能被完整翻译并下推到数据源的部分可能越少,不能下推的部分会由Obase在内存中补充执行.
+- 组合后的表达式仍然是表达式树,可以继续被查询方法翻译为Sql;和普通表达式的处理方式相同,如果存在不能直接翻译为原生Sql的表达式的部分会由Obase在内存中补充执行.
