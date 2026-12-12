@@ -186,7 +186,7 @@ List<Article> articles = context.createSet(Article.class).filter(p -> p.getCode(
 ```
 对象集可以看做数据源中某张表的代理,查询操作会被映射为Sql查询.
 
-更多的查询操作可以参考[Obase如何进行查询](Obase如何进行查询_java.md).
+更多关于上下文管理和查询的内容,可以参考[Obase如何使用上下文管理对象](Obase如何使用上下文管理对象_java.md).
 
 ### 修改对象
 

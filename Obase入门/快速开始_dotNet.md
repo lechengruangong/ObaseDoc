@@ -121,7 +121,7 @@ var articles = context.CreateSet<Article>().Where(p => p.Code == "A0001").Skip(0
 ```
 对象集可以看做数据源中某张表的代理,Linq操作会被映射为Sql查询.
 
-更多的查询操作可以参考[Obase如何进行查询](Obase如何进行查询_dotNet.md).
+更多关于上下文管理和查询的内容,可以参考[Obase如何使用上下文管理对象](Obase如何使用上下文管理对象_dotNet.md).
 
 ### 修改对象
 
