@@ -253,7 +253,7 @@ context.saveChanges();
 
 这里的引用赋值实质上是建立了Category和Article之间的关系.
 
-Obase会根据配置的实体型和关联型来侦测对象和对象间的关系,如果想要更详细的了解Obase的配置,请阅读[深入理解](./深入理解_java.md).
+Obase会根据配置的实体型和关联型来侦测对象和对象间的关系,如果想要更详细的了解Obase的配置,请阅读[深入理解](./深入理解_java.md).对象间关系的变更如何被探测和保存,可以参考[Obase的对象管理](../Obase基础知识/Obase的对象管理_java.md).
 
 ### 关联查询
 
@@ -293,7 +293,7 @@ Category category = context.createSet(Article.class).filter(p -> p.getCode() == 
 //查询分类ID为1的分类下所有文章
 List<Article> articles = context.createSet(Category.class).filter(p -> p.getId() == 1).flatMap(p -> p.getArticles(), Article.class).toList();
 ```
-更多关于上下文管理和查询的内容,可以参考[Obase如何使用上下文管理对象](Obase如何使用上下文管理对象_java.md).
+更多关于上下文管理和查询的内容,可以参考[Obase如何使用上下文管理对象](Obase如何使用上下文管理对象_java.md).哪些查询方法可以映射为原生Sql,可以参考[Obase的查询和原生Sql映射](../Obase基础知识/Obase的查询和原生Sql映射_java.md).
 
 ### 解除关联
 

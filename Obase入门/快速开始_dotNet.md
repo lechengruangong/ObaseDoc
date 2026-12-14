@@ -107,6 +107,8 @@ context.SaveChanges();
 ```
 在执行SaveChanges方法后,Article即保存至数据库内了.
 
+对象附加、对象跟踪与保存的详细机制可以参考[Obase的对象管理](../Obase基础知识/Obase的对象管理_dotNet.md).
+
 ### 查询对象
 
 查询对象需要使用上下文的CreateSet方法获取对象集,然后在对象集上使用Linq方法即可.
@@ -119,7 +121,7 @@ var article = context.CreateSet<Article>().FirstOrDefault();
 //查询Article表内Code == "A0001" 跳过 0 个 提取 1 个的所有数据
 var articles = context.CreateSet<Article>().Where(p => p.Code == "A0001").Skip(0).Take(1).ToList();
 ```
-对象集可以看做数据源中某张表的代理,Linq操作会被映射为Sql查询.
+对象集可以看做数据源中某张表的代理,Linq操作会被映射为Sql查询.哪些方法可以映射为原生Sql,可以参考[Obase的查询和原生Sql映射](../Obase基础知识/Obase的查询和原生Sql映射_dotNet.md).
 
 更多关于上下文管理和查询的内容,可以参考[Obase如何使用上下文管理对象](Obase如何使用上下文管理对象_dotNet.md).
 
@@ -150,6 +152,8 @@ context.Remove(article);
 //保存更改至数据库
 context.SaveChanges();
 ```
+
+标记删除的生效时机与保存过程可以参考[Obase的对象管理](../Obase基础知识/Obase的对象管理_dotNet.md).
 
 ### Tips
 这里所查询对象,修改对象,删除对象等节中使用的上下文都是在新增对象时初始化的,关于更多的Obase上下文管理的参考,请阅读[Obase的上下文管理](Obase如何定义和管理对象上下文_dotNet.md).

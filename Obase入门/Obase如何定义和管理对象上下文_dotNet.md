@@ -101,3 +101,5 @@ public class SampleContextConfigProvider : MySqlContextConfigProvider
 ```
 
 这里的示例上下文配置提供者构造参数使用了IConfiguration来获取配置.
+
+上下文如何附加、跟踪和保存对象,可以参考[Obase的对象管理](../Obase基础知识/Obase的对象管理_dotNet.md).

@@ -183,3 +183,5 @@ public class DataContextFactory {
 ```
 
 之后在SpringBoot的控制器里,注入对象上下文工厂并在方法里使用生产的对象上下文即可,唯一需要注意的是每次生产的对象上下文都是新对象.
+
+上下文如何附加、跟踪和保存对象,可以参考[Obase的对象管理](../Obase基础知识/Obase的对象管理_java.md).
