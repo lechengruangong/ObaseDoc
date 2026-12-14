@@ -140,6 +140,8 @@ context.SaveChanges();
 
 Obase会把侦测SaveChanges调用之前未保存的改动持久化至数据源内.
 
+如果不希望先查询对象,也可以使用对象集的Delete、SetAttributes、IncreaseAttributes等就地修改方法,详见[Obase的就地修改](../Obase基础知识/Obase的就地修改_dotNet.md).
+
 ### 删除对象
 
 删除对象首先需要查询出对象,然后调用上下文的Remove方法,之后使用上下文SaveChanges即可.

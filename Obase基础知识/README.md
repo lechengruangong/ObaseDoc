@@ -11,3 +11,4 @@
 10. [Obase的条件拼合器(dotNet版)](./Obase的条件拼合器_dotNet.md)和[Obase的条件拼合器(java版)](./Obase的条件拼合器_java.md).主要介绍了如何在运行时根据参数动态拼接筛选条件.
 11. [Obase的批量导入(dotNet版)](./Obase的批量导入_dotNet.md)和[Obase的批量导入(java版)](./Obase的批量导入_java.md).主要介绍了批量导入的用法,此功能用于一次性导入大量对象时减少数据库往返次数,并说明自增主键的回填方式、父子关联的两阶段导入写法和防重复插入的处理.
 12. [Obase的对象管理(dotNet版)](./Obase的对象管理_dotNet.md)和[Obase的对象管理(java版)](./Obase的对象管理_java.md).主要介绍了对象上下文如何附加、跟踪、标记删除和保存对象,以及对象仓、对象状态和变更探测的内部机制.
+13. [Obase的就地修改(dotNet版)](./Obase的就地修改_dotNet.md)和[Obase的就地修改(java版)](./Obase的就地修改_java.md).主要介绍了对象集的Delete、RemoveDirectly、SetAttributes、IncreaseAttributes等就地修改方法的用法、限制以及与标记删除和普通修改的区别.

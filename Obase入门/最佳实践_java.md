@@ -308,3 +308,5 @@ article.setCategory(null);
 context.saveChanges();
 ```
 保存后可以发现Article的CategoryId被置空了但Category表内的数据并没有删除,因为此操作只解除了关联没有删除对象.
+
+如果不需要先把对象加载到上下文,只想按条件修改或删除数据,可以使用对象集的就地修改方法,详见[Obase的就地修改](../Obase基础知识/Obase的就地修改_java.md).
