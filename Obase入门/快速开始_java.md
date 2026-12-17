@@ -172,6 +172,8 @@ context.saveChanges();
 ```
 在执行saveChanges方法后,Article即保存至数据库内了.
 
+对象附加、对象跟踪与保存的详细机制可以参考[Obase的对象管理](../Obase基础知识/Obase的对象管理_java.md).
+
 ### 查询对象
 
 查询对象需要使用上下文的createSet方法获取对象集,然后在对象集上使用查询方法即可.
@@ -184,9 +186,9 @@ Article article = context.createSet(Article.class).findFirst().orElse(null);
 //查询Article表内Code == "A0001" 跳过 0 个 提取 1 个的所有数据
 List<Article> articles = context.createSet(Article.class).filter(p -> p.getCode() == "A0001").skip(0).limit(1).toList();
 ```
-对象集可以看做数据源中某张表的代理,查询操作会被映射为Sql查询.
+对象集可以看做数据源中某张表的代理,查询操作会被映射为Sql查询.哪些方法可以映射为原生Sql,可以参考[Obase的查询和原生Sql映射](../Obase基础知识/Obase的查询和原生Sql映射_java.md).
 
-更多的查询操作可以参考[Obase如何进行查询](Obase如何进行查询_java.md).
+更多关于上下文管理和查询的内容,可以参考[Obase如何使用上下文管理对象](Obase如何使用上下文管理对象_java.md).
 
 ### 修改对象
 
@@ -203,6 +205,8 @@ context.saveChanges();
 
 Obase会把侦测saveChanges调用之前未保存的改动持久化至数据源内.
 
+如果不希望先查询对象,也可以使用对象集的delete、setAttributes、increaseAttributes等就地修改方法,详见[Obase的就地修改](../Obase基础知识/Obase的就地修改_java.md).
+
 ### 删除对象
 
 删除对象首先需要查询出对象,然后调用上下文的remove方法,之后使用上下文saveChanges即可.
@@ -215,6 +219,8 @@ context.remove(article);
 //保存更改至数据库
 context.saveChanges();
 ```
+
+标记删除的生效时机与保存过程可以参考[Obase的对象管理](../Obase基础知识/Obase的对象管理_java.md).
 
 ### Tips
 这里所查询对象,修改对象,删除对象等节中使用的上下文都是在新增对象时初始化的,关于更多的Obase上下文管理的参考,请阅读[Obase的上下文管理](Obase如何定义和管理对象上下文_java.md).

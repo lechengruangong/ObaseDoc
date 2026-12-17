@@ -347,3 +347,5 @@ teacherTeachingEnd.HasMapping("Id", "TeacherId");
 teaching.ToTable("Teaching");
 ```
 至此我们就完成了对这个简单领域的Obase配置.
+
+配置项的完整清单和用法可以参考[Obase的对象数据模型配置建造器Api](../Obase基础知识/Obase的对象数据模型配置建造器Api_dotNet.md).

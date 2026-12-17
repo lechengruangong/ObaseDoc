@@ -144,7 +144,7 @@ context.SaveChanges();
 
 这里的引用赋值实质上是建立了Category和Article之间的关系.
 
-Obase会根据配置的实体型和关联型来侦测对象和对象间的关系,如果想要更详细的了解Obase的配置,请阅读[深入理解](./深入理解_dotNet.md).
+Obase会根据配置的实体型和关联型来侦测对象和对象间的关系,如果想要更详细的了解Obase的配置,请阅读[深入理解](./深入理解_dotNet.md).对象间关系的变更如何被探测和保存,可以参考[Obase的对象管理](../Obase基础知识/Obase的对象管理_dotNet.md).
 
 ### 关联查询
 
@@ -184,7 +184,7 @@ var category = context.CreateSet<Article>().Where(p => p.Code == "A0002").Select
 //查询分类ID为1的分类下所有文章
 var articles = context.CreateSet<Category>().Where(p => p.Id == 1).SelectMany(p => p.Articles).ToList();
 ```
-更多的查询操作可以参考[Obase如何进行查询](Obase如何进行查询_dotNet.md).
+更多关于上下文管理和查询的内容,可以参考[Obase如何使用上下文管理对象](Obase如何使用上下文管理对象_dotNet.md).哪些查询方法可以映射为原生Sql,可以参考[Obase的查询和原生Sql映射](../Obase基础知识/Obase的查询和原生Sql映射_dotNet.md).
 
 ### 解除关联
 
@@ -199,3 +199,5 @@ article.Category = null;
 context.SaveChanges();
 ```
 保存后可以发现Article的CategoryId被置空了但Category表内的数据并没有删除,因为此操作只解除了关联没有删除对象.
+
+如果不需要先把对象加载到上下文,只想按条件修改或删除数据,可以使用对象集的就地修改方法,详见[Obase的就地修改](../Obase基础知识/Obase的就地修改_dotNet.md).
