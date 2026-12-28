@@ -96,6 +96,8 @@ public IAttributeConfigurator Attribute<TAttribute>(string name) where TAttribut
 
 这里的映射类型指的是Obase基元类型,详见[Obase基元类型](./Obase的基元类型与默认数据库类型映射_dotNet.md)
 
+> **注意（映射类型、自定义取值器与查询）**：映射类型(`dataType`)只影响持久化时值的读取、写入以及结构映射的字段类型，不会改变属性在C#中的类型，也不会转换LINQ查询中的属性或常量。查询条件仍按属性的CLR类型生成参数：例如枚举属性在条件中按枚举类型书写，参数发送其底层整数值（不是字符串）；`int`属性也不能写成与字符串比较（如`p.Id == "1"`）。自定义`HasValueGetter`/`HasValueSetter`、序列化器同样只作用于持久化，不会用于转换查询常量。若列的存储表示与查询表达式的CLR类型不一致（例如把枚举或整数映射为字符串列，或自定义取值器改变了存储表示），需要自行保证数据库可以正确比较兼容的类型，或改用与存储表示一致的属性/表达式。
+
 此外还有一个带类型参数的Attribute<TAttribute>(string name)重载,此重载要求TAttribute为结构体,返回的是IAttributeConfigurator接口.
 
 *一般情况下使用较多的是后两个配置方法,因为大多数的属性都可以会被反射建模自动侦测并配置,只有在需要自定义取值器设值器映射属性的时候才会使用这些配置方法.*
@@ -415,7 +417,6 @@ public TExtensionConfiguration HasExtension<TExtensionConfiguration>() where TEx
 ```
 public TConfiguration HasValueGetter(IValueGetter valueGetter);
 public TConfiguration HasValueGetter<TProperty>(Func<TStructural, TProperty> getValue);
-public TConfiguration HasValueGetter<TProperty>(Func<TStructural, IEnumerable<TProperty>> getValue);
 public TConfiguration HasValueGetter(MethodInfo method);
 public TConfiguration HasValueGetter(PropertyInfo property);
 public TConfiguration HasValueGetter(FieldInfo field);
@@ -430,17 +431,17 @@ public TConfiguration HasValueGetter<TProperty>();
 
 1. 将IValueGetter接口的实现类设置为取值器.
 
-2. 将调用传入委托作为取值方法的取值器设置为取值器.
+2. 将调用传入委托作为取值方法的取值器设置为取值器.单值元素和多重性元素共用这一个委托重载,`TProperty`为委托实际返回的类型;多重性元素的委托必须返回集合类型(`List<T>`、`T[]`、`IReadOnlyList<T>`、`IEnumerable<T>`等,不能是字符串),否则抛出`ArgumentException`.
 
 3. 将调用传入方法作为取值方法的取值器设置为取值器.
 
-4. 将调用传入属性访问器的Set方法作为取值方法的取值器设置为取值器.
+4. 将调用传入属性访问器的Get方法作为取值方法的取值器设置为取值器.
 
 5. 将调用传入字段反射取值方法作为取值方法的取值器设置为取值器.
 
-6. 将集合取值委托(Func<TStructural, IEnumerable<TProperty>>)作为取值方法的取值器设置为取值器,用于显式声明取到的是集合.
+6. 传入成员名称和成员类型(MemberTypes),或者只传入成员类型,或者不传入任何参数,按名称和成员种类自动侦测取值器.
 
-7. 传入成员名称和成员类型(MemberTypes),或者只传入成员类型,或者不传入任何参数,按名称和成员种类自动侦测取值器.
+6.6.1起不再提供`HasValueGetter<TProperty>(Func<TStructural, IEnumerable<TProperty>>)`重载，多重性元素请使用上面的委托重载并返回集合类型（例如`HasValueGetter(p => p.Refs)`，`Refs`为`List<T>`、`T[]`或`IEnumerable<T>`均可）。
 
 以上重载都是覆盖式配置.建模管道内部还使用一组不覆盖的重载(带 `bool overrided` 参数,或只传 `MemberTypes`/`bool` 的 void 版本),仅在既有取值器为空时生效,它们由 `ITypeElementConfigurator` 接口提供给反射建模管道使用,一般不直接在业务代码中调用.此外属性配置(AttributeConfiguration)上还有一个单参数的 `HasValueSetter<TProperty>(Action<TStructural, TProperty> setValue)` 重载,等价于基类上的 `HasValueSetter(setValue, EValueSettingMode.Assignment)`,即固定使用赋值模式.
 

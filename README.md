@@ -20,3 +20,7 @@ Obase框架是开源的并且使用GitHub Action发布软件包,以下为开源�
 1. 阅读Obase入门文件夹内的文档,按照[Obase入门目录](./Obase入门/README.md)阅读入门内容.
 2. 遇到某些特定的问题想要解决,阅读[Obase进阶目录](./Obase进阶使用/README.md)寻找可以解决问题的文档并阅读相应的内容.
 3. 在阅读文档时,遇到某些没有遇到过而是由Obase提出的概念,阅读[Obase基础目录](./Obase基础知识/README.md)寻找相应的文档阅读其中的内容.
+
+## ObaseSkill
+
+[ObaseSkill](https://github.com/lechengruangong/ObaseSkill) 是面向 AI 编码助手的 Obase 对象数据模型(ODM)配置技能包,目前适用于 Obase 6.5+ 的 .NET 平台,支持 ODM 配置的编写、审阅与修复,Java 平台暂未覆盖.安装与使用说明见仓库 README.

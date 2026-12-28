@@ -58,7 +58,14 @@ public class QueryTestModule implements IMappingModule{
     }
 }
 ```
-这里注册了"查询"管道的执行Sql语句前getIQueryPipelinePreExecuteCommand()事件,并且在处理程序中用SqlParameterizedView类的静态方法来获取SqlParameterizedView对象,此对象上有方法getSqlString()和getSimpleSqlString()来分别获取Sql语句和非参数化的Sql语句.
+这里注册了"查询"管道的执行Sql语句前getIQueryPipelinePreExecuteCommand()事件,并且在处理程序中用SqlParameterizedView类的静态方法来获取SqlParameterizedView对象,此对象上有方法getSqlString()和getSimpleSqlString(),分别用于获取参数化Sql语句和非参数化的Sql语句;另可通过getParameters()获取参数字典,通过getDataSource()获取当前数据源类型.
+
+`getSimpleSqlString()` 不仅做文本替换,而是根据传入的数据源类型将参数格式化为对应的SQL字面量,生成的语句可以直接执行(适用于日志查看、调试或手工执行):
+- 字符串统一使用单引号并双写其中的单引号;SqlServer使用 `N'...'` 前缀保留Unicode字符,MySql还会转义反斜杠与控制字符.
+- `Boolean` 在PostgreSql中输出 `TRUE`/`FALSE`,在SqlServer/MySql/Sqlite中输出 `1`/`0`;数值使用不使用科学计数法的普通格式或原始数值文本;`Timestamp`/`Date`/`Time`/`LocalDateTime`/`LocalDate`/`LocalTime` 等按字面量加引号格式化;`null` 输出 `NULL`.
+- 替换是单次扫描完成:只替换SQL字符串字面量之外的 `?` 参数占位符,不会重复替换已插入的值,也不会把参数值中的 `?` 误认为占位符.
+
+注意:`getSimpleSqlString()` 返回的是未参数化的SQL文本,不应把不可信的外部输入直接拼入其中执行;正常执行仍建议使用参数化的 `getSqlString()` 和 `getParameters()`.
 
 然后在调用上下文的registerModule来注册这个模块的实例即可实现在某个上下文查询时显示查询的Sql语句.
 
