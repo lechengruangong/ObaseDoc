@@ -50,6 +50,57 @@ context.EnableLogicDeletion();
 
 如果你希望这个上下文一直启用逻辑删除,可以在构造函数里调用启用方法.
 
+## 对最终生成 SQL 的影响
+
+逻辑删除对最终 SQL 的影响分为查询时的自动过滤和写入时的更新两部分.
+
+### 查询时追加的逻辑删除条件
+
+仅当上下文调用了EnableLogicDeletion()启用了逻辑删除,并且查询的源类型(查询基点类型)配置了逻辑删除扩展时,框架才会在查询开始执行时(BeginQuery阶段)为查询追加一个额外的Where条件:逻辑删除字段等于未删除值(false).该条件由逻辑删除模块(LogicDeletionModule)根据配置自动生成:
+
+- 配置了删除标记属性(HasDeletionMark)时,使用该属性对应的字段.
+- 没有配置删除标记属性、只配置了删除字段(HasDeletionField)时,使用框架补充的内部属性obase_gen_deletionMark对应的字段(即HasDeletionField指定的字段).
+
+未调用EnableLogicDeletion(),或者查询的源类型没有配置逻辑删除扩展时,查询的SQL不会发生变化.
+
+下面均为概念性SQL写法,实际的表名/列名引号、参数前缀(如@、?、$)以及未删除值在SQL中的呈现由具体的数据源翻译器决定.假设用户查询为:
+
+```sql
+SELECT ... FROM VisitRecord WHERE OwnerId = @p0 AND VisitorId = @p1
+```
+
+启用逻辑删除后,最终生成的SQL形如:
+
+```sql
+SELECT ... FROM VisitRecord
+WHERE ((OwnerId = @p0 AND VisitorId = @p1)) AND (<Deleted> = @notDeleted)
+```
+
+其中<Deleted>是配置的逻辑删除字段(HasDeletionField,或HasDeletionMark所映射的字段),@notDeleted是未删除值(false)对应的参数.
+
+即使没有任何用户查询条件,例如直接调用CreateSet<VisitRecord>().ToList(),仍然会追加该条件:
+
+```sql
+SELECT ... FROM VisitRecord WHERE <Deleted> = @notDeleted
+```
+
+因此Where、First、FirstOrDefault、Count、Any、ToList等由上下文执行的查询都会带上这个条件,Count/Any等也不会把已逻辑删除的行统计在内.
+
+### 只作用于查询基点
+
+与上文所述一致,这个Where条件只加在查询基点类型的查询上.例如在B中引用了配置了逻辑删除的A,查询B并通过Include一并加载A时,被Include加载的A不会自动追加A的逻辑删除条件;只有以A为查询基点(如CreateSet<A>())查询A时才会追加.该条件也不改变Include生成的关联表JOIN条件.
+
+### 写入时的UPDATE语句
+
+逻辑删除不会把行从表中真正删除,相关的写入操作最终都是UPDATE:
+
+- RemoveLogically(entity)和RecoveryLogically(entity)只修改对象上的逻辑删除标记(true表示逻辑删除,false表示恢复).对已持久化(由上下文跟踪)的对象调用SaveChanges()时会生成UPDATE语句,把逻辑删除字段的值写回,形如UPDATE <表> SET <Deleted> = @value WHERE <主键条件>,而不是DELETE语句.
+- DeleteLogically(predicate)和RecoveryLogically(predicate)的过滤条件版本直接生成UPDATE <表> SET <Deleted> = @value WHERE <predicate>,一次性把符合条件的行的逻辑删除字段置位,返回受影响的行数(int),而不是先把对象查询出来再逐个标记.它们走的是直接修改(就地修改)路径,不经过查询管道,因此不会叠加本节所述的自动查询条件.
+
+### 与其他功能叠加
+
+逻辑删除条件与用户自己的查询条件之间是AND关系.同时启用多租户或配置了TPH继承时,各功能会分别追加自己的条件,最终SQL的WHERE中各条件以AND相连,需要同时满足;某个功能未启用或源类型未配置时,不产生对应的条件.
+
 ## 逻辑删除相关方法
 
 此外,上下文还增加了以下几个方法用于逻辑删除和取消逻辑删除,这些方法主要用于没有在类内定义逻辑删除属性的情况,类内定义了属性的情况直接操作相应的属性即可.
