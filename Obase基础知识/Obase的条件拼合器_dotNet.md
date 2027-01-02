@@ -45,3 +45,6 @@ Expression<Func<Client, bool>> predicate = agePart.And(namePart);
 - 合并时会把右侧表达式的参数重绑定到左侧表达式的参数上,因此两侧直接使用各自的参数名不会冲突;
 - 传入的表达式为null时返回另一个表达式,两侧都为null时抛出ArgumentNullException;
 - 组合后的表达式仍然是表达式树,可以继续被查询方法翻译为Sql;和普通表达式的处理方式相同,如果存在不能直接翻译为原生Sql的表达式的部分会由Obase在内存中补充执行.
+- 组合时两侧的参数数量和参数类型必须一致,不一致时抛出ArgumentException;
+- 自6.6.2起,Obase在解析查询时会先归一化lambda中以Expression.Invoke调用内联lambda的写法(例如自定义组合器使用Expression.AndAlso(left.Body, Expression.Invoke(right, left.Parameters))),使其同样能翻译为Sql并下推Where条件;嵌套的Invoke也会递归内联.推荐仍使用And/Or或按参数重绑的方式组合表达式.目标不是内联lambda的Invoke(如委托变量)不属于该归一化范围,行为与之前一致;
+- And/Or已负责参数重绑和body内联,无需自行替换闭包捕获变量;闭包变量在Obase翻译表达式时由SubTreeEvaluator统一求值,可以正常生成参数化的Sql条件.

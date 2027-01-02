@@ -70,6 +70,60 @@ context.EnableMultiTenant();
 
 如果你希望这个上下文一直启用多租户,可以在构造函数里调用启用方法.
 
+## 对最终生成 SQL 的影响
+
+多租户对最终 SQL 的影响分为查询时的自动过滤和保存时的租户字段赋值两部分.
+
+### 查询时追加的租户条件
+
+仅当上下文调用了EnableMultiTenant()启用了多租户,并且查询的源类型(查询基点类型)配置了多租户扩展时,框架才会在查询开始执行时(BeginQuery阶段)为查询追加一个额外的Where条件.该条件由多租户模块(MultiTenantModule)根据配置自动生成:配置了租户标记属性(HasTenantIdMark)时使用该属性对应的字段,否则使用框架补充的内部属性obase_gen_tenantIdMark对应的字段(即HasTenantIdField指定的字段).
+
+租户ID在每次查询开始执行时,通过依赖注入注册的ITenantIdReader读取当前上下文的租户ID(GetTenantId),而不是在模型配置时固定.读到的值作为查询常量参与条件,最终由SQL翻译器作为参数绑定,不会直接拼接成字符串.
+
+未启用全局租户查询时(LoadingGlobal为false,这是默认值),只追加当前租户的条件.假设用户查询为:
+
+```sql
+SELECT ... FROM RoutePageVisitRecord WHERE VisitorId = @p0
+```
+
+启用多租户后,最终生成的SQL形如:
+
+```sql
+SELECT ... FROM RoutePageVisitRecord
+WHERE (VisitorId = @p0) AND (<TenantId> = @tenantId)
+```
+
+启用了全局租户查询时(LoadingGlobal为true),会同时允许当前租户和全局租户的数据,条件由当前租户ID和全局租户ID各生成一个等值条件后用OR连接:
+
+```sql
+SELECT ... FROM RoutePageVisitRecord
+WHERE (VisitorId = @p0) AND ((<TenantId> = @tenantId) OR (<TenantId> = @globalTenantId))
+```
+
+其中<TenantId>是配置的多租户字段(HasTenantIdField,或HasTenantIdMark所映射的字段),@tenantId是当前租户ID参数,@globalTenantId是全局租户ID参数.关于LoadingGlobal:调用HasGlobalTenantId(...)设置全局租户ID时会把LoadingGlobal默认置为true,只有需要关闭时才再调用HasLoadingGlobal(false)把它置回false.
+
+即使没有任何用户查询条件,例如直接调用CreateSet<RoutePageVisitRecord>().ToList(),仍然会追加租户条件:
+
+```sql
+SELECT ... FROM RoutePageVisitRecord WHERE <TenantId> = @tenantId
+```
+
+Where、Count、Any、ToList等由上下文执行的查询都会带上这个条件.未调用EnableMultiTenant(),或者查询的源类型没有配置多租户扩展时,查询的SQL不会发生变化.
+
+以上SQL均为概念性写法,实际的表名/列名引号、参数前缀(如@、?、$)、OR条件的括号与排列顺序由具体的数据源翻译器决定.
+
+### 只作用于查询基点
+
+与逻辑删除相同,租户条件按查询基点类型的配置追加.通过Include一并加载的其它类型不会自动追加各自的多租户条件;需要以这些类型为查询基点直接查询时,才会按其配置追加租户条件.该条件也不改变Include生成的关联表JOIN条件.
+
+### 保存时写入租户字段
+
+保存时,多租户模块会在开始保存单元(BeginSavingUnit阶段)把当前租户ID(同样通过ITenantIdReader读取)写入待保存对象的多租户字段,因此INSERT/UPDATE语句中该字段使用当前租户ID,无需在业务代码中手动赋值.查询时自动追加的租户条件只作用于查询,不能替代业务代码对显式传入租户ID的校验,也不意味着可以借助它实现所有写操作的租户隔离.
+
+### 与其他功能叠加
+
+租户条件与用户自己的查询条件之间是AND关系.同时启用逻辑删除或配置了TPH继承时,各功能会分别追加自己的条件,最终SQL的WHERE中各条件以AND相连,需要同时满足;某个功能未启用或源类型未配置时,不产生对应的条件.
+
 接下来我们以一个具体的场景为例来介绍这个功能.
 
 ## 具体示例
